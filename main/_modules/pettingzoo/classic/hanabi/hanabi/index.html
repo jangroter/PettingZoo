@@ -7,14 +7,16 @@
     <meta property="og:title" content="PettingZoo Documentation" />
     <meta property="og:type" content="website" />
     <meta property="og:description" content="" />
-    <meta property="og:url" content="https://pettingzoo.farama.org/_modules/pettingzoo/classic/hanabi/hanabi.html" /><meta name="twitter:card" content="summary_large_image"><link rel="index" title="Index" href="../../../../../genindex/" /><link rel="search" title="Search" href="../../../../../search/" />
-        <link rel="canonical" href="https://pettingzoo.farama.org/_modules/pettingzoo/classic/hanabi/hanabi.html" />
+    <meta property="og:url" content="https://pettingzoo.farama.org/_modules/pettingzoo/classic/hanabi/hanabi/" /><meta name="twitter:card" content="summary_large_image"><link rel="index" title="Index" href="../../../../../genindex/" /><link rel="search" title="Search" href="../../../../../search/" />
+        <link rel="canonical" href="https://pettingzoo.farama.org/_modules/pettingzoo/classic/hanabi/hanabi/" />
 
-    <link rel="shortcut icon" href="../../../../../_static/favicon.png"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.1 -->
+    <link rel="shortcut icon" href="../../../../../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.3 -->
         <title>pettingzoo.classic.hanabi.hanabi - PettingZoo Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/celshast.css?v=9fbfb63d" />
-    <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/celshast-extensions.css?v=42bfddca" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/celshast.css?v=c1bb3f29" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/celshast-extensions.css?v=229a3378" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/css/copybutton.css?v=a6a596f6" />
     
     
 
@@ -315,6 +317,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../tutorials/sb3/">Stable-Baselines3 Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><div class="visually-hidden">Toggle navigation of Stable-Baselines3 Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../tutorials/sb3/kaz/">SB3: PPO for Knights-Archers-Zombies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../tutorials/sb3/connect_four/">SB3: Action Masked PPO for Connect Four</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../tutorials/sb3/cooperative_pong/">Cooperative Pong: a scripted policy for the documentation GIF</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../tutorials/agilerl/">AgileRL Tutorial</a><input class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" role="switch" type="checkbox"/><label for="toctree-checkbox-12"><div class="visually-hidden">Toggle navigation of AgileRL Tutorial</div><i class="icon"><svg><use href="#svg-arrow-right"></use></svg></i></label><ul>
@@ -420,7 +423,8 @@
 
 <span class="sd">`ranks`: Number of ranks the cards can take (affects size of deck)</span>
 
-<span class="sd">`hand_size`: Size of player's hands. Standard game is (4 if players &gt;= 4 else 5)</span>
+<span class="sd">`hand_size`: Size of player's hands. Standard game is (4 if players &gt;= 4 else 5). All hands are dealt from the deck at the start, so `players * hand_size` can be at most the deck size,</span>
+<span class="sd">`2 * colors * ranks` (each color has three 1s, one card of the highest rank and two of every rank in between)</span>
 
 <span class="sd">`max_information_tokens`: Maximum number of information tokens (more tokens makes the game easier by allowing more information to be revealed)</span>
 
@@ -556,7 +560,6 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo</span><span class="w"> </span><span class="kn">import</span> <span class="n">AECEnv</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">wrappers</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pettingzoo.utils.agent_selector</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentSelector</span>
 
 
 <div class="viewcode-block" id="env">
@@ -610,7 +613,8 @@
 <span class="sd">              - colors: int, Number of colors in [2,5].</span>
 <span class="sd">              - ranks: int, Number of ranks in [2,5].</span>
 <span class="sd">              - players: int, Number of players in [2,5].</span>
-<span class="sd">              - hand_size: int, Hand size in [2,5].</span>
+<span class="sd">              - hand_size: int, Hand size in [2,5]. players * hand_size must not</span>
+<span class="sd">                exceed the number of cards in the deck, 2 * colors * ranks.</span>
 <span class="sd">              - max_information_tokens: int, Number of information tokens (&gt;=0).</span>
 <span class="sd">              - max_life_tokens: int, Number of life tokens (&gt;=1).</span>
 <span class="sd">              - observation_type: str.</span>
@@ -626,23 +630,12 @@
 <span class="sd">                "players": 2,</span>
 <span class="sd">                "max_information_tokens": 8,</span>
 <span class="sd">                "max_life_tokens": 3,</span>
-<span class="sd">                "hand_size": (4 if players &gt;= 4 else 5)</span>
+<span class="sd">                "hand_size": (4 if players &gt;= 4 else 5),</span>
 <span class="sd">                "observation_type": "card_knowledge",</span>
-<span class="sd">                "hand_size": 2,</span>
 <span class="sd">                }</span>
 
 <span class="sd">            Hanabi-Small : {</span>
 <span class="sd">                "colors": 2,</span>
-<span class="sd">                "ranks": 5,</span>
-<span class="sd">                "players": 2,</span>
-<span class="sd">                "max_information_tokens": 3,</span>
-<span class="sd">                "hand_size": 2,</span>
-<span class="sd">                "max_life_tokens": 1,</span>
-<span class="sd">                "observation_type": "card_knowledge",</span>
-<span class="sd">                }</span>
-
-<span class="sd">            Hanabi-Very-Small : {</span>
-<span class="sd">                "colors": 1,</span>
 <span class="sd">                "ranks": 5,</span>
 <span class="sd">                "players": 2,</span>
 <span class="sd">                "max_information_tokens": 3,</span>
@@ -770,14 +763,18 @@
                 <span class="sa">f</span><span class="s2">"Config parameter </span><span class="si">{</span><span class="n">players</span><span class="si">}</span><span class="s2"> is out of bounds. See description in hanabi.py."</span>
             <span class="p">)</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">players</span> <span class="o">&lt;=</span> <span class="n">colors</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Config parameter colors: </span><span class="si">{</span><span class="n">colors</span><span class="si">}</span><span class="s2"> is smaller than players: </span><span class="si">{</span><span class="n">players</span><span class="si">}</span><span class="s2">, which is not allowed. See description in hanabi.py."</span>
-            <span class="p">)</span>
-
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">2</span> <span class="o">&lt;=</span> <span class="n">hand_size</span> <span class="o">&lt;=</span> <span class="mi">5</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"Config parameter </span><span class="si">{</span><span class="n">hand_size</span><span class="si">}</span><span class="s2"> is out of bounds. See description in hanabi.py."</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Each color has three 1s, one card of the highest rank and two of every</span>
+        <span class="c1"># rank in between, so 2 * ranks cards for ranks &gt;= 2. OpenSpiel aborts</span>
+        <span class="c1"># the process if the initial deal needs more cards than the deck has.</span>
+        <span class="n">deck_size</span> <span class="o">=</span> <span class="n">colors</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ranks</span>
+        <span class="k">if</span> <span class="n">players</span> <span class="o">*</span> <span class="n">hand_size</span> <span class="o">&gt;</span> <span class="n">deck_size</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Config parameters players: </span><span class="si">{</span><span class="n">players</span><span class="si">}</span><span class="s2"> and hand_size: </span><span class="si">{</span><span class="n">hand_size</span><span class="si">}</span><span class="s2"> need </span><span class="si">{</span><span class="n">players</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">hand_size</span><span class="si">}</span><span class="s2"> cards for the initial deal, but a deck with colors: </span><span class="si">{</span><span class="n">colors</span><span class="si">}</span><span class="s2"> and ranks: </span><span class="si">{</span><span class="n">ranks</span><span class="si">}</span><span class="s2"> has only </span><span class="si">{</span><span class="n">deck_size</span><span class="si">}</span><span class="s2"> cards. See description in hanabi.py."</span>
             <span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">max_information_tokens</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">):</span>
@@ -846,10 +843,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">rewards</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hanabi_env</span><span class="o">.</span><span class="n">rewards</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">terminations</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hanabi_env</span><span class="o">.</span><span class="n">terminations</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">truncations</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hanabi_env</span><span class="o">.</span><span class="n">truncations</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">infos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hanabi_env</span><span class="o">.</span><span class="n">infos</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span> <span class="o">=</span> <span class="n">AgentSelector</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agents</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">agent_selection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_selector</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">infos</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">hanabi_env</span><span class="o">.</span><span class="n">infos</span></div>
 
 
 <div class="viewcode-block" id="raw_env.step">
@@ -991,6 +985,7 @@
               <div class="copyright">
                 Copyright &#169; 2023 Farama Foundation
               </div>
+              <script defer src="../../../../../_static/farama/copyright-year.js"></script>
               <!--
             Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
             
@@ -1094,185 +1089,14 @@
         })()
       </script>
 
-    <script src="../../../../../_static/documentation_options.js?v=a7653905"></script>
+    <script src="../../../../../_static/documentation_options.js?v=5497551f"></script>
     <script src="../../../../../_static/doctools.js?v=9a2dae69"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
-    <script src="../../../../../_static/scripts/celshast.js?v=a788a8c6"></script>
+    <script src="../../../../../_static/scripts/celshast.js?v=87571037"></script>
+    <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../../_static/copybutton.js?v=ccdb6887"></script>
     
-    <script>
-
-      const createProjectsList = (projects, displayImages) => {
-        const ulElem = Object.assign(document.createElement('ul'),
-          {
-            className:'farama-header-menu-list',
-          }
-        )
-        for (let project of projects) {
-          const liElem = document.createElement("li");
-          const aElem = Object.assign(document.createElement("a"),
-            {
-              href: project.link
-            }
-          );
-          liElem.appendChild(aElem);
-          if (displayImages) {
-            const imgElem = Object.assign(document.createElement("img"),
-              {
-                src: project.image ? imagesBasepath + project.image : imagesBasepath + "/farama_black.svg",
-                alt: `${project.name} logo`,
-                className: "farama-black-logo-invert"
-              }
-            );
-            aElem.appendChild(imgElem);
-          }
-          aElem.appendChild(document.createTextNode(project.name));
-          ulElem.appendChild(liElem);
-        }
-        return ulElem;
-      }
-
-      // Create menu with Farama projects by using the API at farama.org/api/projects.json
-      const createCORSRequest = (method, url) => {
-        let xhr = new XMLHttpRequest();
-        xhr.responseType = 'json';
-
-        if ("withCredentials" in xhr) {
-          xhr.open(method, url, true);
-        } else if (typeof XDomainRequest != "undefined") {
-          // IE8 & IE9
-          xhr = new XDomainRequest();
-          xhr.open(method, url);
-        } else {
-          // CORS not supported.
-          xhr = null;
-        }
-        return xhr;
-      };
-
-      const url = 'https://farama.org/api/projects.json';
-      const imagesBasepath = "https://farama.org/assets/images"
-      const method = 'GET';
-      let xhr = createCORSRequest(method, url);
-
-      xhr.onload = () => {
-        const jsonResponse = xhr.response;
-        const sections = {
-          "Core Projects": [],
-          "Foundation": [
-            {
-              name: "About",
-              link: "https://farama.org/about"
-            },
-            {
-              name: "Standards",
-              link: "https://farama.org/project_standards",
-            },
-            {
-              name: "Donate",
-              link: "https://farama.org/donations"
-            }
-          ],
-          "Mature Projects": {
-            "Documentation": [],
-          },
-          "Incubating Projects": {
-            "Documentation": [],
-            "Repositories": [],
-          }
-        }
-
-        // Categorize projects
-        Object.keys(jsonResponse).forEach(key => {
-          projectJson = jsonResponse[key];
-          if (projectJson.website !== null) {
-            projectJson.link = projectJson.website;
-          } else {
-            projectJson.link = projectJson.github;
-          }
-          if (projectJson.type === "core") {
-            sections["Core Projects"].push(projectJson)
-          } else if (projectJson.type == "mature") {
-            if (projectJson.website !== null) {
-              sections["Mature Projects"]["Documentation"].push(projectJson)
-            }
-          } else {
-            if (projectJson.website !== null) {
-              sections["Incubating Projects"]["Documentation"].push(projectJson)
-            } else {
-              sections["Incubating Projects"]["Repositories"].push(projectJson)
-            }
-          }
-        })
-
-        const menuContainer = document.querySelector(".farama-header-menu__body");
-
-        const stackedColumnElem = Object.assign(
-          document.createElement('div'), {
-            style: 'display: flex; flex-direction: column;'
-          }
-        );
-        const stackedKeys = new Set(["Core Projects", "Foundation"]);
-
-        Object.keys(sections).forEach((key, i) => {
-          const sectionElem = Object.assign(
-            document.createElement('div'), {
-              className:'farama-header-menu__section',
-            }
-          )
-          sectionElem.appendChild(Object.assign(document.createElement('span'),
-            {
-              className:'farama-header-menu__section-title' ,
-              innerText: key
-            }
-          ))
-          // is not a list
-          if (sections[key].constructor !== Array) {
-            const subSections = sections[key];
-            const subSectionContainerElem = Object.assign(
-                document.createElement('div'), {
-                  className:'farama-header-menu__subsections-container',
-                  style: 'display: flex'
-                }
-            )
-            Object.keys(subSections).forEach((subKey, i) => {
-              const subSectionElem = Object.assign(
-                document.createElement('div'), {
-                  className:'farama-header-menu__subsection',
-                }
-              )
-              subSectionElem.appendChild(Object.assign(document.createElement('span'),
-                {
-                  className:'farama-header-menu__subsection-title' ,
-                  innerText: subKey
-                }
-              ))
-              const ulElem = createProjectsList(subSections[subKey], key !== 'Foundation');
-              subSectionElem.appendChild(ulElem);
-              subSectionContainerElem.appendChild(subSectionElem);
-            })
-            sectionElem.appendChild(subSectionContainerElem);
-          } else {
-            const projects = sections[key];
-            const ulElem = createProjectsList(projects, true);
-            sectionElem.appendChild(ulElem);
-          }
-          if (stackedKeys.has(key)) {
-            if (!stackedColumnElem.parentNode) {
-              menuContainer.appendChild(stackedColumnElem);
-            }
-            stackedColumnElem.appendChild(sectionElem);
-          } else {
-            menuContainer.appendChild(sectionElem);
-          }
-        });
-      }
-
-      xhr.onerror = function() {
-        console.error("Unable to load projects");
-      };
-
-      xhr.send();
-    </script>
+    <script defer src="https://farama.org/assets/docs/shared.js"></script>
 
     
     <script>
